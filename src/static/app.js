@@ -22,7 +22,7 @@ document.addEventListener("DOMContentLoaded", () => {
 
         let participantsHtml = "";
         if (details.participants && details.participants.length) {
-          participantsHtml = `<p><strong>Participants:</strong></p><ul class="participants-list">${details.participants.map(p => `<li>${p}</li>`).join('')}</ul>`;
+          participantsHtml = `<p><strong>Participants:</strong></p><ul class="participants-list">${details.participants.map(p => `<li class="participant-item"><span class="participant-email">${p}</span><button class="unregister-btn" data-activity="${encodeURIComponent(name)}" data-email="${encodeURIComponent(p)}" title="Unregister">✖</button></li>`).join('')}</ul>`;
         } else {
           participantsHtml = `<p class="no-participants">No participants yet</p>`;
         }
@@ -34,6 +34,32 @@ document.addEventListener("DOMContentLoaded", () => {
           <p><strong>Availability:</strong> ${spotsLeft} spots left</p>
           ${participantsHtml}
         `;
+
+        // Attach unregister handlers for any buttons in this card
+        activityCard.querySelectorAll('.unregister-btn').forEach(btn => {
+          btn.addEventListener('click', async () => {
+            const act = decodeURIComponent(btn.dataset.activity);
+            const email = decodeURIComponent(btn.dataset.email);
+            try {
+              const res = await fetch(`/activities/${encodeURIComponent(act)}/participants?email=${encodeURIComponent(email)}`, { method: 'DELETE' });
+              const resJson = await res.json();
+              if (res.ok) {
+                messageDiv.textContent = resJson.message;
+                messageDiv.className = 'success';
+                await fetchActivities();
+              } else {
+                messageDiv.textContent = resJson.detail || 'Failed to unregister';
+                messageDiv.className = 'error';
+              }
+              messageDiv.classList.remove('hidden');
+              setTimeout(()=> messageDiv.classList.add('hidden'), 5000);
+            } catch (err) {
+              messageDiv.textContent = 'Failed to unregister. Please try again.';
+              messageDiv.className = 'error';
+              messageDiv.classList.remove('hidden');
+            }
+          });
+        });
 
         activitiesList.appendChild(activityCard);
 
